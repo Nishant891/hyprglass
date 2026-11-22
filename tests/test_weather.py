@@ -102,7 +102,7 @@ class WeatherTests(unittest.TestCase):
             self.assertEqual(fetch_weather().temperature_c, 29.6)
         args, kwargs = request.call_args
         self.assertTrue(args[0].full_url.startswith('https://api.open-meteo.com/'))
-        self.assertIn('latitude=22.5726&longitude=88.3639', args[0].full_url)
+        self.assertIn('latitude=12.9716&longitude=77.5946', args[0].full_url)
         self.assertIn('apparent_temperature,relative_humidity_2m,wind_speed_10m', args[0].full_url)
         self.assertIn('wind_speed_unit=kmh', args[0].full_url)
         self.assertEqual(kwargs['timeout'], 10)

@@ -8,6 +8,7 @@ __pycache__/
 *.log
 *.before-hypr
 /.audit/
+/CHANGELOG.md
 .DS_Store
 /todo.txt
 /.aws/

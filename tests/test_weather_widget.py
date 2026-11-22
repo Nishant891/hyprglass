@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import gi
 gi.require_version('Gdk', '4.0')
@@ -16,17 +16,21 @@ class WeatherPlacementTests(unittest.TestCase):
         self.rect = SimpleNamespace(x=0, y=0, width=1600, height=900)
         self.monitor = Mock()
         self.monitor.get_geometry.return_value = self.rect
+        self.margins = {}
+        desktop = Mock()
+        desktop.move.side_effect = lambda _card, left, top: self.margins.update({
+            widget.Layer.Edge.LEFT: left, widget.Layer.Edge.TOP: top,
+        })
         self.window = SimpleNamespace(monitor=self.monitor, gap=None, geometry=None,
-                                      WIDTH=widget.WeatherWindow.WIDTH)
+                                      WIDTH=widget.WeatherWindow.WIDTH, manual_position=None,
+                                      card=Mock(), desktop=desktop, drag_origin=None,
+                                      card_size=lambda: (widget.WeatherWindow.WIDTH, 141),
+                                      update_input_region=Mock())
         self.window.position = lambda: widget.WeatherWindow.position(self.window)
+        self.window.place = lambda *args: widget.WeatherWindow.place(self.window, *args)
         self.controller = SimpleNamespace(closed=False, position_busy=False,
                                           windows={self.monitor: self.window}, run_async=Mock())
         self.controller.positioned = lambda gaps: widget.WeatherWidgets.positioned(self.controller, gaps)
-        self.margins = {}
-        self.margin_patch = patch.object(widget.Layer, 'set_margin',
-                                         side_effect=lambda _window, edge, value: self.margins.update({edge: value}))
-        self.margin_patch.start()
-        self.addCleanup(self.margin_patch.stop)
         self.window.position()
 
     def test_label_width_changes_and_missing_bounds_keep_measured_position(self):
@@ -66,6 +70,14 @@ class WeatherPlacementTests(unittest.TestCase):
         before = dict(self.margins)
         widget.WeatherWidgets.positioned(self.controller, [BarGap(1600, 1082.5, 31)])
         self.assertEqual(self.margins, before)
+        self.assertIsNone(self.window.gap)
+
+    def test_manual_position_survives_bar_updates_and_stays_on_screen(self):
+        self.window.manual_position = (1600, 900)
+        widget.WeatherWidgets.positioned(self.controller, [BarGap(1600, 1082.5, 31)])
+        self.window.position()
+        self.assertEqual(self.margins[widget.Layer.Edge.LEFT], 1600 - self.window.WIDTH - 4)
+        self.assertEqual(self.margins[widget.Layer.Edge.TOP], 900 - 141 - 4)
         self.assertIsNone(self.window.gap)
 
 

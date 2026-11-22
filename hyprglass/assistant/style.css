@@ -53,3 +53,12 @@ scrollbar slider { background: @primary; min-width: 3px; border-radius: 3px; }
 .weather-details { color: @muted; font-size: 11px; }
 .weather-coordinates { color: @muted; font-size: 10px; }
 .weather-stale .weather-temperature { color: @muted; font-size: 12px; }
+.spotify-section {
+    border-top: 1px solid @outline;
+    padding-top: 7px;
+}
+.spotify-section button {
+    min-width: 26px; min-height: 26px; padding: 0;
+    border-radius: 9px;
+}
+.spotify-section button:hover { background: rgba(208,188,255,0.18); }

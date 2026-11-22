@@ -36,7 +36,7 @@ LIBRARIES = {
     'gio-unix-2.0': (None, 'glib2'),
 }
 TERMINALS = ('ghostty', 'kitty', 'foot', 'alacritty', 'wezterm', 'konsole', 'xterm')
-RUNTIME_PACKAGES = ('python', 'python-gobject', 'python-dbus', 'gtk4',
+RUNTIME_PACKAGES = ('python', 'python-gobject', 'python-cairo', 'python-dbus', 'gtk4',
                     'gtk4-layer-shell', 'gdk-pixbuf2', 'bluez', 'adwaita-fonts',
                     'ttf-jetbrains-mono-nerd')
 
@@ -95,7 +95,7 @@ def inspect(terminal=None, build=False):
     if terminal and not shutil.which(terminal):
         issues.append(Issue('Missing terminal ' + terminal,
                             (terminal,) if terminal in TERMINALS else ()))
-    for module, package in (('gi', 'python-gobject'), ('dbus', 'python-dbus')):
+    for module, package in (('gi', 'python-gobject'), ('cairo', 'python-cairo'), ('dbus', 'python-dbus')):
         if importlib.util.find_spec(module) is None:
             issues.append(Issue('Missing Python module ' + module, (package,)))
     if shutil.which('Hyprland'):

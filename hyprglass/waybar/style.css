@@ -19,7 +19,7 @@ window#waybar { background: transparent; color: @on_surface; }
     background: @glass;
     border-radius: 16px;
 }
-#custom-assistant, #custom-panel, #custom-lock {
+#custom-assistant, #custom-panel, #custom-power {
     background: @glass;
     color: @primary;
     min-width: 29px;
@@ -46,6 +46,34 @@ window#waybar { background: transparent; color: @on_surface; }
 #workspaces button:hover { background: rgba(208,188,255,0.12); }
 #workspaces button.active { color: @on_primary; background: @primary; min-width: 30px; }
 #workspaces button.urgent { color: #601410; background: #ffb4ab; }
+#workspaces.workspace-apps { background: transparent; padding: 0; }
+#workspaces.workspace-apps button {
+    background: @glass;
+    min-height: 0;
+    margin: 0 3px 0 0;
+    padding: 0 10px;
+    border-radius: 16px;
+}
+#workspaces.workspace-apps .workspace-label {
+    color: #fff;
+    font-family: "JetBrainsMono Nerd Font Propo";
+    font-size: 17px;
+}
+#workspaces.workspace-apps button.empty {
+    opacity: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+#power-menu {
+    background: #211f26;
+    color: @on_surface;
+    border: 1px solid @outline;
+    border-radius: 12px;
+    padding: 4px;
+}
+#power-menu menuitem { padding: 6px 12px; border-radius: 8px; }
+#power-menu menuitem:hover { background: @primary; color: @on_primary; }
 #status { padding: 0 7px; }
 #bluetooth, #network, #battery { color: @on_surface; font-size: 14px; padding: 0 7px; }
 #network { font-family: "JetBrainsMono Nerd Font Propo"; }

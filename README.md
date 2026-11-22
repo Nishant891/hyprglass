@@ -44,7 +44,7 @@ the included terminal theme. To install dependencies yourself, run
 | Move window to workspace | Super+Shift+1 through Super+Shift+0 |
 | Open notifications, quick settings, and Todo | Hamburger button |
 | Open calendar | Click the date |
-| Lock screen | Lock button beside the date |
+| Lock or reboot | Power button beside the date |
 | Choose wallpaper | Ctrl+W |
 | Take region screenshot | Super+Shift+S |
 | Start or stop recording | Sidebar Record button or Super+Shift+Print |
@@ -66,6 +66,8 @@ return {
 
 - Add wallpapers to `~/Pictures/Wallpaper`. Choices are saved per monitor.
 - Todo saves tasks in `~/notes/daily/YYYY-MM-DD.md`.
+- Drag the Bengaluru weather section to move its card. Use the Spotify controls
+  below it to play, pause, or skip a track.
 - Screenshots go to `~/Pictures/Screenshots` and recordings to `~/Videos/Recordings`.
 - Desktop settings and keybindings live in `hyprglass/desktop/config.lua`.
 

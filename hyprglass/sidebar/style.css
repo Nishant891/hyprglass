@@ -21,8 +21,6 @@
 	--font-size-body: 13px;
 	--border: none;
 	--notification-shadow: none;
-	--mpris-album-art-icon-size: 64px;
-	--mpris-album-art-shadow: none;
 }
 
 @define-color tile_off      #232028;
@@ -234,67 +232,6 @@
 	padding: 6px 12px;
 	margin: 6px 0 0 0;
 	border-radius: 16px;
-}
-
-.widget-mpris {
-	background: rgba(29, 27, 32, 0.70);
-	color: @on_surface;
-	padding: 6px;
-	border-radius: 20px;
-}
-
-.widget-mpris .widget-mpris-player {
-	background: transparent;
-	padding: 0;
-	margin: 0;
-	box-shadow: none;
-}
-
-.widget-mpris .widget-mpris-player .mpris-background {
-	opacity: 0;
-	filter: none;
-}
-
-.widget-mpris .widget-mpris-player .mpris-overlay {
-	background: transparent;
-	padding: 6px;
-}
-
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art {
-	border-radius: 10px;
-	box-shadow: none;
-	-gtk-icon-size: 64px;
-}
-
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-title {
-	color: @on_surface;
-	font-size: 13px;
-	font-weight: 700;
-}
-
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-subtitle {
-	color: @on_variant;
-	font-size: 13px;
-}
-
-.widget-mpris button {
-	color: @on_surface;
-	background: transparent;
-	border: none;
-	border-radius: 12px;
-	min-width: 24px;
-	min-height: 24px;
-	padding: 4px;
-}
-
-.widget-mpris button:hover {
-	background: @s_high;
-}
-
-.widget-mpris button:disabled {
-	color: @outline;
-	opacity: 0.35;
-	background: transparent;
 }
 
 .notification-group {
@@ -668,8 +605,7 @@ progressbar progress {
 .widget-volume row, .widget-backlight row { min-height: 24px; }
 .widget-title { padding: 2px 6px; font-size: 13px; }
 .widget-title > button { margin: 0; padding: 3px 10px; font-size: 13px; }
-:root { --mpris-album-art-icon-size: 48px; --font-size-summary: 13px; --font-size-body: 13px; }
-.widget-mpris .widget-mpris-player .mpris-overlay .widget-mpris-album-art { -gtk-icon-size: 48px; }
+:root { --font-size-summary: 13px; --font-size-body: 13px; }
 .widget-notifications { min-height: 120px; }
 .widget-todo { background: rgba(14,12,18,0.88); border-radius: 18px; padding: 9px; }
 .widget-todo .todo-title { font-size: 13px; font-weight: 600; }

@@ -4,12 +4,13 @@ import json
 import math
 from urllib.request import Request, urlopen
 
-LATITUDE = 22.5726
-LONGITUDE = 88.3639
+CITY = 'Bengaluru'
+LATITUDE = 12.9716
+LONGITUDE = 77.5946
 REFRESH_SECONDS = 600
 STALE_SECONDS = 1800
 WEATHER_URL = (
-    'https://api.open-meteo.com/v1/forecast?latitude=22.5726&longitude=88.3639'
+    f'https://api.open-meteo.com/v1/forecast?latitude={LATITUDE}&longitude={LONGITUDE}'
     '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day'
     '&temperature_unit=celsius&wind_speed_unit=kmh&timeformat=unixtime'
 )

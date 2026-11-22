@@ -11,9 +11,10 @@
     "custom/assistant",
     "clock",
     "custom/date",
-    "custom/lock"
+    "custom/power"
   ],
   "modules-center": [
+    "hyprland/workspaces#workspace-apps",
     "hyprland/workspaces"
   ],
   "modules-right": [
@@ -26,6 +27,24 @@
     "interval": 60,
     "tooltip": false,
     "on-click": "python3 ~/.config/hypr/bin/hypr-glass calendar"
+  },
+  "hyprland/workspaces#workspace-apps": {
+    "format": "{windows}",
+    "active-only": true,
+    "disable-click": true,
+    "format-window-separator": "  ",
+    "window-rewrite-default": "󰣆",
+    "window-rewrite": {
+      "class<.*ghostty|kitty|foot|alacritty|konsole|org.gnome.Console|xterm>": "",
+      "class<.*firefox.*|librewolf|zen>": "",
+      "class<.*chrom(e|ium).*|brave-browser|vivaldi.*>": "",
+      "class<.*nautilus|thunar|.*dolphin|nemo>": "",
+      "class<code.*|.*codium>": "󰨞",
+      "class<.*zed>": "",
+      "class<.*spotify.*>": "",
+      "class<.*discord.*>": "",
+      "class<.*steam.*>": ""
+    }
   },
   "hyprland/workspaces": {
     "format": "{icon}",
@@ -163,10 +182,16 @@
     "tooltip": true,
     "tooltip-format": "Disk: {used} / {total}"
   },
-  "custom/lock": {
-    "format": "\udb80\udf3e",
+  "custom/power": {
+    "format": "󰐥",
     "tooltip": true,
-    "tooltip-format": "Lock",
-    "on-click": "hyprlock"
+    "tooltip-format": "Power",
+    "on-click": "",
+    "menu": "on-click",
+    "menu-file": "~/.config/hypr/hyprglass/waybar/power-menu.xml",
+    "menu-actions": {
+      "lock": "hyprlock",
+      "reboot": "systemctl reboot"
+    }
   }
 }

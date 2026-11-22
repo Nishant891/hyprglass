@@ -163,9 +163,10 @@ class Surface(Gtk.ApplicationWindow):
         return False
 
 class Assistant(Surface):
+    WIDTH = 308
+
     def __init__(self, app):
-        m = focused_monitor()
-        super().__init__(app, 'assistant', 280, min(590, int(m['height']/m['scale'])-50))
+        super().__init__(app, 'assistant', self.WIDTH, -1)
         self.surface.append(label('Local AI', 'heading', xalign=0))
         self.messages = []
         self.busy = False
@@ -192,6 +193,13 @@ class Assistant(Surface):
         ai.append(button('New conversation', self.new_chat, css='quiet'))
         self.surface.append(ai)
         self.load_models()
+
+    def reposition(self):
+        super().reposition()
+        monitors = Gdk.Display.get_default().get_monitors()
+        monitor = Layer.get_monitor(self) or monitors.get_item(0)
+        height = monitor.get_geometry().height if monitor else 900
+        self.surface.set_size_request(self.WIDTH, height // 2)
 
     def load_models(self):
         def loaded(data):
@@ -296,7 +304,7 @@ class Desktop(Gtk.Application):
         css.load_from_string(source)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         self.cc = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-        self.weather = WeatherWidgets(self, run_async)
+        self.weather = WeatherWidgets(self, run_async, self.cc)
 
     def do_shutdown(self):
         self.weather.close()

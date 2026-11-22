@@ -5,6 +5,8 @@ namespace SwayNotificationCenter.Widgets {
         Gtk.Box tasks;
         Gtk.Entry entry;
         Gtk.Label status;
+        Gtk.Label empty;
+        Gee.ArrayList<TaskRow> rows = new Gee.ArrayList<TaskRow> ();
         bool busy = false;
         uint refresh_timer = 0;
         string last_snapshot = "";
@@ -29,6 +31,10 @@ namespace SwayNotificationCenter.Widgets {
             append (header);
 
             tasks = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
+            empty = new Gtk.Label ("No tasks today");
+            empty.xalign = 0;
+            empty.add_css_class ("todo-empty");
+            tasks.append (empty);
             var scroller = new Gtk.ScrolledWindow ();
             scroller.set_policy (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
             scroller.add_css_class ("todo-scroll");
@@ -70,11 +76,9 @@ namespace SwayNotificationCenter.Widgets {
             });
         }
 
-        async void command (owned string[] arguments) {
+        async void command (owned string[] arguments, TaskRow? row = null) {
             if (busy) return;
             busy = true;
-            sensitive = false;
-            status.visible = false;
             try {
                 string helper = Environment.get_variable ("HYPR_GLASS_COMMAND")
                     ?? Path.build_filename (Environment.get_home_dir (), ".config", "hypr", "bin", "hypr-glass");
@@ -92,61 +96,115 @@ namespace SwayNotificationCenter.Widgets {
                     throw new IOError.FAILED (snapshot.get_string_member_with_default ("error", "Could not update today's note."));
                 }
                 if (last_snapshot != output) {
+                    if (arguments[0] == "delete" && row != null) {
+                        rows.remove (row);
+                        tasks.remove (row);
+                    }
                     render (snapshot.get_array_member ("tasks"));
                     last_snapshot = output;
                 }
-                if (arguments[0] == "ensure") entry.visible = true;
+                status.visible = false;
+                if (arguments[0] == "ensure") {
+                    entry.visible = true;
+                    entry.grab_focus ();
+                }
                 if (arguments[0] == "add") entry.text = "";
             } catch (Error error) {
-                if (last_snapshot.length > 0 && arguments[0] == "toggle") {
-                    try {
-                        var previous = new Json.Parser ();
-                        previous.load_from_data (last_snapshot);
-                        render (previous.get_root ().get_object ().get_array_member ("tasks"));
-                    } catch (Error ignored) { }
-                }
+                if (arguments[0] == "toggle" && row != null) row.restore ();
                 status.label = error.message;
                 status.visible = true;
             }
-            sensitive = true;
             busy = false;
-            if (entry.visible && arguments[0] != "list") entry.grab_focus ();
         }
 
         void render (Json.Array snapshot) {
-            while (tasks.get_first_child () != null) tasks.remove (tasks.get_first_child ());
-            if (snapshot.get_length () == 0) {
-                var empty = new Gtk.Label ("No tasks today");
-                empty.xalign = 0;
-                empty.add_css_class ("todo-empty");
-                tasks.append (empty);
+            var existing = new Gee.HashMap<string, Gee.ArrayList<TaskRow>> ();
+            foreach (var row in rows) {
+                var matches = existing[row.text];
+                if (matches == null) {
+                    matches = new Gee.ArrayList<TaskRow> ();
+                    existing[row.text] = matches;
+                }
+                matches.add (row);
             }
+            rows.clear ();
+            Gtk.Widget previous = empty;
             foreach (unowned Json.Node node in snapshot.get_elements ()) {
                 var task = node.get_object ();
-                string line = task.get_int_member ("line").to_string ();
-                string fingerprint = task.get_string_member ("fingerprint");
-                var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-                var check = new Gtk.CheckButton ();
-                check.hexpand = true;
-                var text = new Gtk.Label (task.get_string_member ("text"));
-                text.wrap = true;
-                text.wrap_mode = Pango.WrapMode.WORD_CHAR;
-                text.xalign = 0;
-                text.hexpand = true;
-                check.set_child (text);
-                check.active = task.get_boolean_member ("done");
-                check.toggled.connect (() => command.begin ({ "toggle", line, fingerprint, check.active.to_string () }));
-                var remove = new Gtk.Button.from_icon_name ("edit-delete-symbolic");
-                string delete_label = "Delete task: " + task.get_string_member ("text");
-                remove.set_tooltip_text (delete_label);
-                remove.update_property (Gtk.AccessibleProperty.LABEL, delete_label, -1);
-                remove.add_css_class ("todo-delete");
-                remove.valign = Gtk.Align.CENTER;
-                remove.clicked.connect (() => command.begin ({ "delete", line, fingerprint }));
-                row.append (check);
-                row.append (remove);
-                tasks.append (row);
+                string text = task.get_string_member ("text");
+                var matches = existing[text];
+                TaskRow row;
+                if (matches != null && !matches.is_empty) {
+                    row = matches.remove_at (0);
+                    if (row.get_prev_sibling () != previous)
+                        tasks.reorder_child_after (row, previous);
+                } else {
+                    row = new TaskRow (text);
+                    weak TaskRow target = row;
+                    row.toggled.connect ((active) => {
+                        if (busy) target.restore ();
+                        else command.begin ({ "toggle", target.line, target.fingerprint, active.to_string () }, target);
+                    });
+                    row.delete_requested.connect (() => command.begin ({ "delete", target.line, target.fingerprint }, target));
+                    tasks.insert_child_after (row, previous);
+                }
+                row.update (task);
+                rows.add (row);
+                previous = row;
             }
+            foreach (var matches in existing.values)
+                foreach (var row in matches) tasks.remove (row);
+            empty.visible = rows.is_empty;
+        }
+    }
+
+    private class TaskRow : Gtk.Box {
+        public signal void toggled (bool active);
+        public signal void delete_requested ();
+        public string text { get; private set; }
+        public string line { get; private set; }
+        public string fingerprint { get; private set; }
+        Gtk.CheckButton check;
+        bool done;
+        bool updating;
+
+        public TaskRow (string text) {
+            Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 6);
+            this.text = text;
+            check = new Gtk.CheckButton ();
+            check.hexpand = true;
+            var label = new Gtk.Label (text);
+            label.wrap = true;
+            label.wrap_mode = Pango.WrapMode.WORD_CHAR;
+            label.xalign = 0;
+            label.hexpand = true;
+            check.set_child (label);
+            check.toggled.connect (() => {
+                if (!updating) toggled (check.active);
+            });
+            append (check);
+
+            var remove = new Gtk.Button.from_icon_name ("edit-delete-symbolic");
+            string delete_label = "Delete task: " + text;
+            remove.set_tooltip_text (delete_label);
+            remove.update_property (Gtk.AccessibleProperty.LABEL, delete_label, -1);
+            remove.add_css_class ("todo-delete");
+            remove.valign = Gtk.Align.CENTER;
+            remove.clicked.connect (() => delete_requested ());
+            append (remove);
+        }
+
+        public void update (Json.Object task) {
+            line = task.get_int_member ("line").to_string ();
+            fingerprint = task.get_string_member ("fingerprint");
+            done = task.get_boolean_member ("done");
+            restore ();
+        }
+
+        public void restore () {
+            updating = true;
+            check.active = done;
+            updating = false;
         }
     }
 }
