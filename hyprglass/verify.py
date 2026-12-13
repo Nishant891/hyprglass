@@ -59,14 +59,6 @@ def input_text(app, text):
     assert find(app, 'text').get_editable_text_iface().set_text_contents(text)
 
 if '--notes-only' not in sys.argv:
-    if not any(item['namespace'] == 'hypr-assistant' for item in layers()):
-        launch('assistant')
-    press('hypr-glass', 'New conversation')
-    input_text('hypr-glass', 'Reply with just: desktop widget is ready')
-    press('hypr-glass', '↑')
-    wait_for(lambda: any(text.lower().strip() == 'desktop widget is ready' for text in visible_text()),
-             'No local AI answer appeared', 100)
-    print('PASS: the visible AI panel produced a local answer')
     launch('calendar')
     month = date.today().replace(day=1)
     press('hypr-glass', '›')
@@ -78,14 +70,13 @@ if '--notes-only' not in sys.argv:
     assert not any(node.get_name().lower() == 'today' for node in nodes('hypr-glass'))
     print('PASS: calendar navigation works without a Today button')
     launch('calendar')
-if any(item['namespace'] == 'hypr-assistant' for item in layers()):
-    launch('assistant')
 if not any(item['namespace'] == 'swaync-control-center' for item in layers()):
     launch('panel')
 assert any(item['namespace'] == 'swaync-control-center' for item in layers())
 assert not any(item['namespace'] == 'hypr-todo' for item in layers())
-assert find('swaync', 'button', '+')
-print('PASS: Todo belongs to the single native SwayNC window')
+assert find('swaync', 'text')
+assert not any(node.get_role_name() == 'button' and node.get_name() == '+' for node in nodes('swaync'))
+print('PASS: Todo is one always-ready input inside the SwayNC window')
 
 if '--notes' in sys.argv or '--notes-only' in sys.argv:
     notes = DailyNotes()
@@ -94,7 +85,6 @@ if '--notes' in sys.argv or '--notes-only' in sys.argv:
     original = path.read_bytes() if path.exists() else b''
     marker = 'Desktop verification ' + uuid.uuid4().hex
     try:
-        press('swaync', '+')
         input_text('swaync', marker)
         caps_visibility = []
         for _ in range(2):

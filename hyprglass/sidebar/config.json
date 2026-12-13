@@ -4,14 +4,14 @@
   "positionX": "right",
   "positionY": "top",
   "layer": "overlay",
-  "control-center-layer": "top",
+  "control-center-layer": "overlay",
   "layer-shell": true,
   "cssPriority": "user",
-  "control-center-width": 308,
+  "control-center-width": 304,
   "control-center-height": -1,
-  "control-center-margin-top": 3,
-  "control-center-margin-bottom": 4,
-  "control-center-margin-right": 0,
+  "control-center-margin-top": 6,
+  "control-center-margin-bottom": 6,
+  "control-center-margin-right": 6,
   "control-center-margin-left": 0,
   "notification-window-width": 340,
   "notification-body-image-height": 100,
@@ -46,11 +46,11 @@
       "vexpand": false
     },
     "volume": {
-      "label": "\udb81\udd7e",
+      "label": "󰕾",
       "show-per-app": false
     },
     "backlight": {
-      "label": "\udb80\udce0",
+      "label": "󰃠",
       "subsystem": "backlight"
     },
     "buttons-grid": {

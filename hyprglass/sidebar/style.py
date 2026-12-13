@@ -16,7 +16,7 @@ else:
     target = base / 'data/styles' / source.name
     target.parent.mkdir(parents=True, exist_ok=True)
     css = re.sub(r'backdrop-filter\s*:[^;]+;', '', source.read_text())
-    css = re.sub(r'url\("(icons/[^\"]+)"\)',
-                 lambda match: 'url(' + json.dumps(str(source.parent / match[1])) + ')', css)
+    css = re.sub(r'url\("(?![a-z]+:|/)([^"]+)"\)',
+                 lambda match: 'url(' + json.dumps(str((source.parent / match[1]).resolve())) + ')', css)
     target.write_text(css)
     print(target)

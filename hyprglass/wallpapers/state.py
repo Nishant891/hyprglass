@@ -8,8 +8,10 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
+from hyprglass import theme
 from hyprglass.paths import BASE
 DIRECTORY = Path.home() / 'Pictures/Wallpaper'
 FALLBACK = BASE / 'hyprglass/wallpapers/default.png'
@@ -113,7 +115,16 @@ def set_wallpaper(monitor, image):
     if active_wallpapers().get(monitor) != Path(image).resolve():
         raise RuntimeError('Hyprpaper did not confirm the selected wallpaper.')
 
-def apply_wallpaper(monitor, image):
+def recolour(update):
+    """Theme the desktop after the wallpaper; a palette failure never undoes the wallpaper."""
+    try:
+        update()
+    except (OSError, ValueError) as error:
+        print(f'Could not update the colour theme: {error}', file=sys.stderr)
+
+def apply_wallpaper(monitor, image, colours=None):
+    """Show `image` on `monitor`, remember it, and theme the desktop after it.
+    `colours` is the image's palette when the caller has already worked it out."""
     image = Path(image).resolve(strict=True)
     if image.suffix.lower() not in EXTENSIONS:
         raise ValueError('Choose an image file.')
@@ -127,6 +138,7 @@ def apply_wallpaper(monitor, image):
         active = active_wallpapers()
         active[monitor] = image
         sync_lock_backgrounds(active, fallback=image)
+        recolour(lambda: theme.apply(image, colours))
 
 def restore_wallpapers():
     choices = images()
@@ -143,3 +155,4 @@ def restore_wallpapers():
             set_wallpaper(name, image)
             active[name] = image
         sync_lock_backgrounds(active)
+        recolour(lambda: theme.ensure(list(saved.values())[-1] if saved else None))

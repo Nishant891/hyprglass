@@ -1,11 +1,12 @@
-@define-color glass rgba(20, 18, 24, 0.78);
-@define-color on_surface #e6e0e9;
-@define-color on_variant #cac4d0;
-@define-color primary #d0bcff;
-@define-color on_primary #381e72;
-@define-color outline #49454f;
+@import url("../../data/theme/colors.css");
+/* Bar items are 28 px capsules (radius 14) spaced 6 px apart, the same 6 px gap that
+   separates windows. Icons are SVGs drawn at 64 px, so they stay sharp when scaled. */
+@define-color glass alpha(@surface, 0.84);
+@define-color raised alpha(@surface_container_high, 0.96);
+@define-color hover alpha(@surface_container_high, 0.92);
+
 * {
-    font-family: "Adwaita Sans", "Noto Sans", "JetBrainsMono Nerd Font";
+    font-family: "Adwaita Sans", "Noto Sans", sans-serif;
     font-size: 13px;
     font-weight: 500;
     border: none;
@@ -15,75 +16,55 @@
     text-shadow: none;
 }
 window#waybar { background: transparent; color: @on_surface; }
-#clock, #custom-date, #workspaces, #status, #resources {
-    background: @glass;
-    border-radius: 16px;
-}
-#custom-assistant, #custom-panel, #custom-power {
-    background: @glass;
-    color: @primary;
-    min-width: 29px;
-    border-radius: 14px;
-    font-family: "JetBrainsMono Nerd Font Propo";
-    font-size: 14px;
-    margin: 0 3px 0 0;
-    padding: 0 1px;
-}
-#custom-panel { margin: 0 0 0 3px; font-size: 14px; }
-#clock, #custom-date { padding: 0 12px; margin-right: 3px; font-weight: 600; }
-#custom-date { font-size: 13px; }
-#workspaces { padding: 0 3px; }
-#workspaces button {
-    color: @on_variant;
-    background: transparent;
-    min-width: 26px;
-    min-height: 21px;
-    margin: 4px 2px;
-    padding: 0 2px;
-    border-radius: 12px;
-    font-weight: 600;
-}
-#workspaces button:hover { background: rgba(208,188,255,0.12); }
-#workspaces button.active { color: @on_primary; background: @primary; min-width: 30px; }
-#workspaces button.urgent { color: #601410; background: #ffb4ab; }
-#workspaces.workspace-apps { background: transparent; padding: 0; }
-#workspaces.workspace-apps button {
-    background: @glass;
-    min-height: 0;
-    margin: 0 3px 0 0;
-    padding: 0 10px;
-    border-radius: 16px;
-}
-#workspaces.workspace-apps .workspace-label {
-    color: #fff;
-    font-family: "JetBrainsMono Nerd Font Propo";
-    font-size: 17px;
-}
-#workspaces.workspace-apps button.empty {
-    opacity: 0;
-    margin: 0;
-    padding: 0;
-    min-width: 0;
-}
-#power-menu {
-    background: #211f26;
-    color: @on_surface;
-    border: 1px solid @outline;
-    border-radius: 12px;
-    padding: 4px;
-}
-#power-menu menuitem { padding: 6px 12px; border-radius: 8px; }
-#power-menu menuitem:hover { background: @primary; color: @on_primary; }
-#status { padding: 0 7px; }
-#bluetooth, #network, #battery { color: @on_surface; font-size: 14px; padding: 0 7px; }
-#network { font-family: "JetBrainsMono Nerd Font Propo"; }
-#bluetooth.off, #bluetooth.disabled, #network.disabled { color: @outline; }
-#network.disconnected { color: @on_variant; }
-#bluetooth.connected, #battery.charging { color: @primary; }
-#battery.warning { color: #ffd8a8; }
-#battery.critical { color: #ffb4ab; }
-tooltip { color: @on_surface; background: #211f26; border: 1px solid @outline; border-radius: 12px; }
-tooltip label { font-size: 13px; padding: 3px 5px; }
 
-#resources { padding: 0 7px; margin-right: 3px; }
-#cpu, #memory, #disk { padding: 0 6px; font-size: 13px; }
+#clock, #custom-date, #custom-power, #custom-panel, #resources, #status {
+    background: @glass;
+    border-radius: 14px;
+}
+#clock, #custom-date { padding: 0 12px; font-weight: 600; font-feature-settings: "tnum"; }
+#clock { padding-left: 32px; background-image: url("../../data/theme/icons/waybar/clock.svg"); }
+#custom-power, #custom-panel { min-width: 28px; padding: 0; background-position: center; }
+#custom-power { background-image: url("../../data/theme/icons/waybar/power.svg"); }
+#custom-panel { background-image: url("../../data/theme/icons/waybar/menu.svg"); }
+#custom-power:hover, #custom-panel:hover, #custom-date:hover { background-color: @hover; }
+
+#resources, #status { padding: 0 6px; }
+#cpu, #memory, #disk { padding: 0 6px 0 26px; font-feature-settings: "tnum"; }
+#cpu { background-image: url("../../data/theme/icons/waybar/cpu.svg"); }
+#memory { background-image: url("../../data/theme/icons/waybar/memory.svg"); }
+#disk { background-image: url("../../data/theme/icons/waybar/disk.svg"); }
+#bluetooth, #network, #battery { min-width: 16px; padding: 0 6px; background-position: center; }
+
+#clock, #custom-power, #custom-panel, #cpu, #memory, #disk, #bluetooth, #network, #battery {
+    background-repeat: no-repeat;
+    background-size: 16px 16px;
+}
+#clock { background-position: 12px center; }
+#cpu, #memory, #disk { background-position: 6px center; }
+
+#bluetooth { background-image: url("../../data/theme/icons/waybar/bluetooth-on.svg"); }
+#bluetooth.connected { background-image: url("../../data/theme/icons/waybar/bluetooth-connected.svg"); }
+#bluetooth.off, #bluetooth.disabled { background-image: url("../../data/theme/icons/waybar/bluetooth-off.svg"); }
+
+#network.s1 { background-image: url("../../data/theme/icons/waybar/wifi-1.svg"); }
+#network.s2 { background-image: url("../../data/theme/icons/waybar/wifi-2.svg"); }
+#network.s3 { background-image: url("../../data/theme/icons/waybar/wifi-3.svg"); }
+#network.s4 { background-image: url("../../data/theme/icons/waybar/wifi-4.svg"); }
+#network.ethernet, #network.linked { background-image: url("../../data/theme/icons/waybar/ethernet.svg"); }
+#network.disconnected { background-image: url("../../data/theme/icons/waybar/wifi-disconnected.svg"); }
+#network.disabled { background-image: url("../../data/theme/icons/waybar/wifi-off.svg"); }
+
+#battery.b100 { background-image: url("../../data/theme/icons/waybar/battery-100.svg"); }
+#battery.b80 { background-image: url("../../data/theme/icons/waybar/battery-80.svg"); }
+#battery.b60 { background-image: url("../../data/theme/icons/waybar/battery-60.svg"); }
+#battery.b40 { background-image: url("../../data/theme/icons/waybar/battery-40.svg"); }
+#battery.b20 { background-image: url("../../data/theme/icons/waybar/battery-20.svg"); }
+#battery.b10 { background-image: url("../../data/theme/icons/waybar/battery-10.svg"); }
+#battery.charging, #battery.plugged { background-image: url("../../data/theme/icons/waybar/battery-charging.svg"); }
+
+tooltip {
+    background: @raised;
+    border: 1px solid @outline_variant;
+    border-radius: 12px;
+}
+tooltip label { color: @on_surface; font-size: 12px; padding: 4px 8px; }

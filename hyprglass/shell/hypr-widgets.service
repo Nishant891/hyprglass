@@ -1,5 +1,5 @@
 [Unit]
-Description=Hyprland assistant and calendar
+Description=Hypr glass shell: bar centre, sidebar rail, popups and widgets
 PartOf=graphical-session.target
 ConditionEnvironment=WAYLAND_DISPLAY
 

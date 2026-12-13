@@ -1,61 +1,86 @@
-"""Rofi dialogs scoped to radio controls; never read or kill the app launcher."""
+"""Dialogs for the radio menus, shown by the shell (shell/popups.py Chooser)."""
 import fcntl
 import html
 import json
 import os
 from pathlib import Path
 import subprocess
+import time
 
-from hyprglass.paths import BASE
+from hyprglass.paths import COMMAND
 RUNTIME = Path(os.environ.get('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'))
 TOGGLE = object()
-RADIO_ICONS = {'wifi': '󰖩', 'bluetooth': '󰂯'}
 
 def notify(title, text):
     subprocess.run(['notify-send', '-a', title, title, html.escape(text)], check=False)
 
+LINGER = {'wifi', 'bluetooth'}  # menus that act on an answer and then ask again
+
+
+def _send(request):
+    """Send one request to the shell's chooser; returns its JSON answer, or None."""
+    result = subprocess.run([str(COMMAND), 'choose', json.dumps(request)], capture_output=True, text=True)
+    if result.returncode:
+        if result.stderr.strip():
+            notify(request['kind'].title(), 'Could not open the menu: ' + result.stderr.strip()[:300])
+        return None
+    try:
+        return json.loads(result.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {}
+
+
 def choose(kind, title, rows=None, secret=False, message=None, powered=None):
+    """Ask through the shell's popup. Returns a row index, the typed text, TOGGLE when
+    the power switch was flipped, or None when dismissed."""
     with (RUNTIME / f'hypr-{kind}-dialog.lock').open('w') as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return None
-        args = ['rofi', '-no-config', '-theme', str(BASE / 'hyprglass/radio/radio.rasi'),
-                '-pid', str(RUNTIME / f'hypr-{kind}-rofi.pid'), '-dmenu', '-no-history',
-                '-no-hover-select', '-no-cycle', '-scroll-method', '0',
-                '-kb-row-up', 'Up,Control+p', '-kb-row-down', 'Down,Control+n',
-                '-ml-row-up', '', '-ml-row-down', '', '-ml-row-left', '', '-ml-row-right', '',
-                '-me-select-entry', 'MousePrimary', '-me-accept-entry', 'MouseDPrimary',
-                '-p', RADIO_ICONS[kind] if powered is not None else display(title)]
-        if rows is None:
-            args += ['-theme-str', 'entry { placeholder: ""; } listview { lines: 0; }']
-        else:
-            args += ['-i', '-format', 'i', '-selected-row', '0',
-                     '-theme-str', 'entry { placeholder: "Type to filter…"; }']
-            if powered is None:
-                args.append('-no-custom')
-        if powered is not None:
-            switch = BASE / 'hyprglass/radio' / ('toggle-on.svg' if powered else 'toggle-off.svg')
-            args += ['-kb-custom-1', 'Alt+t', '-theme-str',
-                     'inputbar { children: [ prompt, entry, button-toggle ]; }\n'
-                     'prompt { font: "JetBrainsMono Nerd Font Propo 15"; padding: 0px 2px 0px 0px; }\n'
-                     'button-toggle { background-image: url(' + json.dumps(str(switch)) + ', both); }']
-        if secret:
-            args.append('-password')
-        if message:
-            args += ['-mesg', html.escape(message)]
-        result = subprocess.run(args, input='\n'.join(display(s) for s in (rows or [])),
-                                capture_output=True, text=True)
-        if result.returncode == 10 and powered is not None:
-            return TOGGLE
-        if result.returncode:
-            if result.stderr.strip():
-                notify(kind.title(), 'Could not open picker: ' + result.stderr.strip()[:300])
-            return None
-        value = result.stdout.removesuffix('\n')
-        if rows is not None:
-            return int(value) if value.isdigit() and int(value) < len(rows) else None
-        return value
+        answer = _send({'kind': kind, 'title': display(title), 'message': display(message or ''),
+                        'rows': None if rows is None else [display(row) for row in rows],
+                        'secret': secret, 'powered': powered, 'linger': kind in LINGER})
+    if answer is None:
+        return None
+    if answer.get('toggle') and powered is not None:
+        return TOGGLE
+    if rows is not None:
+        index = answer.get('index')
+        return index if isinstance(index, int) and 0 <= index < len(rows) else None
+    text = answer.get('text')
+    return text if isinstance(text, str) else None
+
+
+def status(kind, message):
+    """Show progress on the menu's card; False once the user has closed it."""
+    answer = _send({'kind': kind, 'status': display(message)})
+    return bool(answer and answer.get('open'))
+
+
+def wait(kind, message, running, start_within=3, timeout=90):
+    """Keep the card up with `message` while running() is true (it may take a moment to
+    become true). Returns False if the user closed the card meanwhile."""
+    began = checked = time.monotonic() - 1
+    seen = False
+    while time.monotonic() - began < timeout:
+        now = time.monotonic()
+        if now - checked >= 1:
+            if not status(kind, message):
+                return False
+            checked = now
+        if running():
+            seen = True
+        elif seen or now - began > start_within:
+            return True
+        time.sleep(0.2)
+    return True
+
+
+def done(kind):
+    """Close the menu's card, unless it is waiting on another question."""
+    _send({'kind': kind, 'done': True})
+
 
 def display(text):
     return ''.join(c if c.isprintable() else ' ' for c in str(text))

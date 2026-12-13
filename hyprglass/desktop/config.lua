@@ -15,7 +15,8 @@ hl.env("HYPR_TERMINAL", terminal)
 
 hl.on("hyprland.start", function()
     if hypr_settings.open_terminal_on_start then hl.exec_cmd(terminal) end
-    hl.exec_cmd("waybar -c " .. hyprDir .. "/hyprglass/waybar/config -s " .. hyprDir .. "/hyprglass/waybar/style.css")
+    hl.exec_cmd(quote(hyprDir .. "/bin/hypr-glass") .. " theme --ensure; waybar -c " .. hyprDir ..
+        "/hyprglass/waybar/config -s " .. hyprDir .. "/hyprglass/waybar/style.css")
     hl.exec_cmd(hyprDir .. "/bin/hypr-glass desktop")
     hl.exec_cmd("hyprpaper -c " .. quote(hyprDir .. "/hyprglass/wallpapers/hyprpaper.conf"))
     hl.exec_cmd("python3 -B " .. hyprDir .. "/bin/hypr-glass restore-wallpapers")
@@ -37,6 +38,15 @@ for path in (os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"):gmatch
 end
 hl.env("XDG_DATA_DIRS", table.concat(dataDirs, ":"))
 
+-- Border colours follow the wallpaper; hyprglass.theme writes them and applies changes live.
+local borders = { active = { "rgba(d0bcffff)", "rgba(4f378bff)" }, inactive = "rgba(2b2930ff)" }
+local themed = io.open(hyprDir .. "/data/theme/hyprland.lua", "r")
+if themed then
+    themed:close()
+    local ok, colours = pcall(dofile, hyprDir .. "/data/theme/hyprland.lua")
+    if ok and type(colours) == "table" then borders = colours end
+end
+
 hl.config({
     general = {
         gaps_in  = 3,
@@ -45,8 +55,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = { "rgba(d0bcffff)", "rgba(4f378bff)" }, angle = 45 },
-            inactive_border = "rgba(2b2930ff)",
+            active_border   = { colors = borders.active, angle = 45 },
+            inactive_border = borders.inactive,
         },
 
         resize_on_border = true,
@@ -56,9 +66,11 @@ hl.config({
         layout = "dwindle",
     },
 
+    -- A superellipse corner: rounding 26 at power 3 looks like an 18 px circle whose
+    -- curve eases into the edges, the same corner shell/design.py draws.
     decoration = {
-        rounding       = 16,
-        rounding_power = 2,
+        rounding       = 26,
+        rounding_power = 3,
 
         active_opacity   = 0.90,
         inactive_opacity = 0.50,
@@ -83,6 +95,7 @@ hl.config({
             brightness        = 0.70,
             vibrancy          = 0,
             popups            = true,
+            popups_ignorealpha = 0.7,
         },
     },
 
@@ -114,21 +127,16 @@ hl.animation({ leaf = "workspaces",    enabled = true, speed = 1.94, bezier = "a
 hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 1.21, bezier = "almostLinear",  style = "fade" })
 hl.animation({ leaf = "workspacesOut", enabled = true, speed = 1.94, bezier = "almostLinear",  style = "fade" })
 
-hl.layer_rule({
-    name = "waybar-glass",
-    match = { namespace = "^waybar$" },
-    blur = true,
-    ignore_alpha = 0.05,
-    xray = false,
-})
-hl.layer_rule({
-    name = "sidebar-glass-slide",
-    match = { namespace = "^swaync-control-center$" },
-    blur = true,
-    ignore_alpha = 0.05,
-    xray = false,
-    animation = "slide right",
-})
+-- Blur only behind fully drawn glass (alpha 0.84): a lower cutoff blurs the
+-- anti-aliased corner pixels too and leaves a dark, stepped edge around every shape.
+for _, namespace in ipairs({ "waybar", "hypr-bar", "hypr-calendar", "hypr-power", "hypr-radio", "hypr-sidebar",
+                             "hypr-weather", "wofi", "swaync-notification-window" }) do
+    hl.layer_rule({ name = namespace .. "-glass", match = { namespace = "^" .. namespace .. "$" },
+        blur = true, ignore_alpha = 0.7, xray = false })
+end
+hl.layer_rule({ name = "hypr-wallpapers-glass", match = { namespace = "^hypr-wallpapers$" },
+    blur = true, ignore_alpha = 0.3, xray = false })
+hl.layer_rule({ name = "sidebar-fade", match = { namespace = "^swaync-control-center$" }, animation = "fade" })
 
 for i = 1, 10 do
     hl.workspace_rule({ workspace = tostring(i), layout = "dwindle" })
@@ -294,11 +302,6 @@ hl.window_rule({
     no_focus = true,
 })
 
-for _, namespace in ipairs({ "wofi", "rofi", "hypr-assistant", "hypr-calendar", "hypr-todo", "hypr-wallpapers", "hypr-weather", "swaync-notification-window" }) do
-    hl.layer_rule({ name = namespace .. "-glass", match = { namespace = "^" .. namespace .. "$" },
-        blur = true, ignore_alpha = 0.05, xray = false })
-end
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("python3 -B " .. hyprDir .. "/bin/hypr-glass assistant"))
 hl.bind("CTRL + W", hl.dsp.exec_cmd("python3 -B " .. hyprDir .. "/bin/hypr-glass wallpapers"))
 hl.bind(mainMod .. " + SHIFT + Print", hl.dsp.exec_cmd(hyprDir .. "/bin/hypr-glass record toggle"))
 

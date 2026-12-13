@@ -1,8 +1,10 @@
 # Hypr glass
 
-A violet, translucent Hyprland desktop with Waybar, an app launcher, Wi-Fi and
-Bluetooth menus, a notification sidebar with Markdown tasks, weather, a calendar,
-a wallpaper picker, screen capture, and optional local AI.
+A Hyprland desktop that takes its colours from your wallpaper. Waybar, an app
+launcher, Wi-Fi and Bluetooth menus, a notification sidebar with Markdown tasks,
+weather, a calendar, a wallpaper picker and screen capture share one design:
+continuous corners, concentric shapes and a single spacing scale, after Apple's
+design principles. See [release notes](RELEASE_NOTES.md) for what changed.
 
 <a href="https://www.youtube.com/watch?v=9mchvfJQieU">
   <img src="https://img.youtube.com/vi/9mchvfJQieU/maxresdefault.jpg" alt="Watch the video" width="600">
@@ -40,15 +42,15 @@ the included terminal theme. To install dependencies yourself, run
 | Open applications | Super+Space |
 | Close window | Super+W |
 | Open Files | Super+E |
-| Change workspace | Three-finger swipe left or right, or Super+1 through Super+0 |
+| Change workspace | Three-finger swipe left or right, Super+1 through Super+0, or click a letter in the bar (point at it to see its number) |
+| Switch to a window | Click its icon in the bar; point at it to see the app name |
 | Move window to workspace | Super+Shift+1 through Super+Shift+0 |
-| Open notifications, quick settings, and Todo | Hamburger button |
+| Open notifications, quick settings, and Todo | Menu button at the right end of the bar |
 | Open calendar | Click the date |
 | Lock or reboot | Power button beside the date |
 | Choose wallpaper | Ctrl+W |
 | Take region screenshot | Super+Shift+S |
 | Start or stop recording | Sidebar Record button or Super+Shift+Print |
-| Open local AI | Star button or Super+B |
 | Reload configuration | Super+Shift+R |
 
 ## Customize
@@ -65,13 +67,18 @@ return {
 ```
 
 - Add wallpapers to `~/Pictures/Wallpaper`. Choices are saved per monitor.
-- Todo saves tasks in `~/notes/daily/YYYY-MM-DD.md`.
+- The desktop's colours follow the last wallpaper you chose: bar, sidebar, popups,
+  menus, launcher and window borders. Run `./bin/hypr-glass theme` to rebuild them,
+  or `./bin/hypr-glass theme IMAGE` to try an image's palette without changing the wallpaper.
+- Todo saves tasks in `~/notes/daily/YYYY-MM-DD.md`. Type in its field and press
+  Enter or the arrow.
 - Drag the Bengaluru weather section to move its card. Use the Spotify controls
   below it to play, pause, or skip a track.
 - Screenshots go to `~/Pictures/Screenshots` and recordings to `~/Videos/Recordings`.
 - Desktop settings and keybindings live in `hyprglass/desktop/config.lua`.
 
-For local AI, install Ollama separately and download a model. No model is included.
+If Ollama is installed, it runs as a local service at login for companion tools.
+No model is included.
 
 ```sh
 systemctl --user start hypr-ollama.service

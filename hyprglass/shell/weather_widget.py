@@ -6,8 +6,8 @@ import gi
 
 gi.require_foreign('cairo')
 from gi.repository import Gdk, GLib, Gtk, Pango, Gtk4LayerShell as Layer
-from hyprglass.assistant.spotify import Spotify
-from hyprglass.assistant.weather import CITY, LATITUDE, LONGITUDE, REFRESH_SECONDS, WeatherReport, fetch_weather
+from hyprglass.shell.spotify import Spotify
+from hyprglass.shell.weather import CITY, LATITUDE, LONGITUDE, REFRESH_SECONDS, WeatherReport, fetch_weather
 from hyprglass.paths import DATA
 from hyprglass.waybar.geometry import read_bar_gaps
 from hyprglass.wallpapers.state import atomic_text

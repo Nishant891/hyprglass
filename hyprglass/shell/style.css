@@ -1,0 +1,134 @@
+@import url("../../data/theme/colors.css");
+/* Tokens live in shell/design.py: GAP 6, radius 18, padding 8, inner radius 10.
+   Capsules use height / 2; anything nested uses its parent's radius minus the inset.
+   Colours come from the wallpaper (hyprglass.theme). */
+@define-color glass alpha(@surface, 0.84);
+@define-color raised alpha(@surface_container_high, 0.92);
+@define-color fg @on_surface;
+@define-color muted @on_surface_variant;
+@define-color line @outline_variant;
+@define-color hover alpha(@primary, 0.12);
+
+window.desktop-widget { background: transparent; color: @fg; }
+.desktop-widget * {
+    font-family: "Adwaita Sans", "Noto Sans", sans-serif;
+    font-size: 13px;
+    box-shadow: none;
+    text-shadow: none;
+}
+.heading { font-weight: 600; }
+.muted { color: @muted; }
+
+button {
+    background: transparent;
+    color: @fg;
+    border: none;
+    border-radius: 10px;
+    min-height: 28px;
+    padding: 0 10px;
+    transition: background 160ms ease-out, color 160ms ease-out;
+}
+button:hover { background: @hover; }
+button:focus-visible, entry:focus-visible { outline: 1px solid @primary; outline-offset: -1px; }
+button:disabled { color: @line; }
+button.round { min-width: 28px; padding: 0; border-radius: 14px; }
+entry {
+    background: @raised;
+    color: @fg;
+    border: none;
+    border-radius: 10px;
+    min-height: 32px;
+    padding: 0 10px;
+}
+entry selection { background: @primary; color: @on_primary; }
+
+/* Bar centre */
+.bar-app, .bar-workspace {
+    min-height: 0;
+    min-width: 0;
+    padding: 0;
+    border-radius: 6px;
+    font-weight: 600;
+    color: @muted;
+}
+.bar-app.focused { background: alpha(@on_surface, 0.07); }
+.bar-workspace.active, .bar-workspace.active:hover { color: @on_primary; background: transparent; }
+.bar-label { color: @fg; font-size: 12px; font-weight: 600; }
+
+/* Popups: an 18 px card with 8 px padding, so rows inside use 10 px corners. */
+.popup { padding: 8px; }
+.popup .heading { font-size: 13px; }
+.calendar-day { min-width: 32px; min-height: 28px; border-radius: 14px; font-feature-settings: "tnum"; }
+.calendar-day.today { background: @primary; color: @on_primary; font-weight: 700; }
+.menu { min-width: 148px; }
+.menu-item { min-height: 32px; padding: 0 10px; border-radius: 10px; }
+.menu-item image { color: @primary; }
+
+/* Wi-Fi and Bluetooth: a 320 px card; the field and rows are concentric at 10 px. */
+.chooser { min-width: 304px; }
+.chooser .heading { padding: 2px 4px 0; }
+.chooser-message { font-size: 12px; padding: 0 4px; }
+.chooser entry {
+    min-height: 32px;
+    padding: 0 10px;
+    border: none;
+    border-radius: 10px;
+    background: alpha(@on_surface, 0.06);
+    color: @fg;
+    caret-color: @primary;
+    outline: none;
+    box-shadow: none;
+}
+.chooser entry:focus-within { background: alpha(@on_surface, 0.09); outline: none; box-shadow: none; }
+.chooser-row:focus, .chooser-row:focus-visible { outline: none; }
+.chooser-list { background: transparent; }
+.chooser-row { min-height: 32px; padding: 0 10px; border-radius: 10px; color: @fg; }
+.chooser-row:hover { background: @hover; }
+.chooser-row:selected { background: @primary; color: @on_primary; }
+.chooser-row:selected .muted, .chooser-row:selected .chooser-mark { color: alpha(@on_primary, 0.75); }
+.chooser-row label { font-size: 12px; }
+.chooser-row .chooser-detail { font-size: 11px; font-feature-settings: "tnum"; }
+.chooser-mark { color: @primary; min-width: 14px; }
+.chooser switch {
+    min-width: 40px;
+    min-height: 22px;
+    padding: 2px;
+    border: none;
+    border-radius: 13px;
+    background: @surface_container_highest;
+}
+.chooser switch:checked { background: @primary; }
+.chooser switch slider { min-width: 22px; min-height: 22px; margin: 0; border-radius: 11px; background: @on_surface; }
+.chooser switch:checked slider { background: @on_primary; }
+.chooser switch image { opacity: 0; }
+
+scrollbar { background: transparent; }
+scrollbar slider { background: @primary; min-width: 3px; border-radius: 3px; }
+.desktop-widget scrollbar { opacity: 0; min-width: 0; min-height: 0; }
+
+/* Wallpapers */
+.wallpaper-backdrop { background: alpha(@surface, 0.5); padding: 32px 0; }
+.wallpaper-card {
+    padding: 0; margin: 0; min-width: 0; min-height: 0;
+    border: 1px solid @line; border-radius: 18px;
+    background: @glass;
+}
+.wallpaper-card.selected { border: 2px solid @primary; }
+.wallpaper-card:hover { background: @glass; }
+
+/* Weather and Spotify card */
+.weather-card {
+    background: @glass;
+    border: 1px solid alpha(@primary, 0.24);
+    border-radius: 18px;
+    padding: 8px 12px;
+}
+.weather-icon { color: @primary; font-size: 27px; min-width: 28px; }
+.weather-city { color: @fg; font-size: 13px; font-weight: 600; }
+.weather-temperature { color: @primary; font-size: 15px; font-weight: 600; }
+.weather-details { color: @muted; font-size: 11px; }
+.weather-coordinates { color: @muted; font-size: 10px; }
+.weather-stale .weather-temperature { color: @muted; font-size: 12px; }
+.spotify-section { border-top: 1px solid @line; padding-top: 8px; }
+.spotify-section button { min-width: 26px; min-height: 26px; padding: 0; border-radius: 13px; }
+.spotify-section button:hover { background: alpha(@primary, 0.18); }

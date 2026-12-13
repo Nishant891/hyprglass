@@ -7,7 +7,7 @@ gi.require_version('Gdk', '4.0')
 gi.require_version('Gtk', '4.0')
 gi.require_version('Gtk4LayerShell', '1.0')
 
-from hyprglass.assistant import weather_widget as widget
+from hyprglass.shell import weather_widget as widget
 from hyprglass.waybar.geometry import BarGap
 
 

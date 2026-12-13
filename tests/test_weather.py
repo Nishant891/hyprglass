@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from hyprglass.assistant.weather import WeatherReport, fetch_weather, parse_weather
+from hyprglass.shell.weather import WeatherReport, fetch_weather, parse_weather
 
 
 class WeatherTests(unittest.TestCase):
@@ -98,7 +98,7 @@ class WeatherTests(unittest.TestCase):
         self.assertEqual(report.temperature(self.now + timedelta(minutes=31)), '30°C · stale')
 
     def test_fetch_uses_https_timeout_and_passes_current_reading(self):
-        with patch('hyprglass.assistant.weather.urlopen', return_value=BytesIO(json.dumps(self.payload).encode())) as request:
+        with patch('hyprglass.shell.weather.urlopen', return_value=BytesIO(json.dumps(self.payload).encode())) as request:
             self.assertEqual(fetch_weather().temperature_c, 29.6)
         args, kwargs = request.call_args
         self.assertTrue(args[0].full_url.startswith('https://api.open-meteo.com/'))
@@ -108,12 +108,12 @@ class WeatherTests(unittest.TestCase):
         self.assertEqual(kwargs['timeout'], 10)
 
     def test_network_failure_and_bad_json_do_not_create_readings(self):
-        with patch('hyprglass.assistant.weather.urlopen', side_effect=URLError('offline')):
+        with patch('hyprglass.shell.weather.urlopen', side_effect=URLError('offline')):
             with self.assertRaises(URLError):
                 fetch_weather()
         for data in [b'<html>proxy error</html>', b'x' * 65537]:
             with self.subTest(data_length=len(data)):
-                with patch('hyprglass.assistant.weather.urlopen', return_value=BytesIO(data)):
+                with patch('hyprglass.shell.weather.urlopen', return_value=BytesIO(data)):
                     with self.assertRaises(ValueError):
                         fetch_weather()
 

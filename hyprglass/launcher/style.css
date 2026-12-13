@@ -1,30 +1,24 @@
-@define-color surface       #141218;
-@define-color s_low         #1d1b20;
-@define-color s_mid         #211f26;
-@define-color s_high        #2b2930;
-@define-color s_highest     #36343b;
-@define-color on_surface    #e6e0e9;
-@define-color on_variant    #cac4d0;
-@define-color outline       #49454f;
-@define-color primary       #d0bcff;
-@define-color on_primary    #381e72;
-@define-color p_container   #4f378b;
-@define-color on_p_cont     #eaddff;
+@import url("../../data/theme/colors.css");
+@define-color s_low         @surface_container_low;
+@define-color s_high        @surface_container_high;
+@define-color s_highest     @surface_container_highest;
+@define-color on_variant    @on_surface_variant;
 
+/* 18 px container with 8 px padding; rows and the input are concentric at 10 px. */
 window {
 	font-family: "Adwaita Sans", "Noto Sans", "JetBrainsMono Nerd Font";
 	font-size: 14px;
-	background-color: rgba(20, 18, 24, 0.82);
+	background-color: @surface;
 	color: @on_surface;
-	border: 1px solid @outline;
-	border-radius: 28px;
+	border: 1px solid @outline_variant;
+	border-radius: 18px;
 }
 
 #outer-box {
 	background-color: transparent;
 	border: none;
 	margin: 0;
-	padding: 12px;
+	padding: 8px;
 }
 
 #input {
@@ -32,12 +26,12 @@ window {
 	font-size: 15px;
 	color: @on_surface;
 	background-color: @s_high;
-	min-height: 44px;
-	padding: 0 18px;
-	margin: 4px 4px 12px 4px;
+	min-height: 40px;
+	padding: 0 14px;
+	margin: 0 0 8px 0;
 	border: none;
 	outline: none;
-	border-radius: 22px;
+	border-radius: 10px;
 }
 
 #input image {
@@ -57,7 +51,7 @@ window {
 
 #scroll {
 	margin: 0;
-	padding: 0 2px;
+	padding: 0;
 	border: none;
 }
 
@@ -71,12 +65,11 @@ window {
 #entry {
 	background-color: transparent;
 	color: @on_surface;
-	min-height: 44px;
-	padding: 4px 12px;
-	margin: 2px 2px;
+	min-height: 40px;
+	padding: 2px 10px;
+	margin: 0 0 2px 0;
 	border: none;
-	border-radius: 18px;
-	
+	border-radius: 10px;
 }
 
 #entry:hover {
@@ -87,7 +80,7 @@ window {
 	background-color: @primary;
 	color: @on_primary;
 	border: none;
-	border-radius: 18px;
+	border-radius: 10px;
 }
 
 #entry image {
@@ -116,7 +109,7 @@ scrollbar {
 }
 
 scrollbar slider {
-	background-color: @outline;
+	background-color: @outline_variant;
 	border-radius: 3px;
 	min-height: 32px;
 }

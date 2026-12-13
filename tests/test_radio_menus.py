@@ -1,3 +1,4 @@
+import json
 import importlib.util
 import os
 from pathlib import Path
@@ -12,6 +13,14 @@ from hyprglass.wifi import menu as wifi
 from hyprglass.bluetooth import menu as bt
 
 class RadioTests(unittest.TestCase):
+    def setUp(self):
+        # Progress and close messages go to the running shell; keep them out of tests.
+        for module in (wifi, bt):
+            for name in ('status', 'wait', 'done'):
+                patcher = patch.object(module, name, return_value=True)
+                patcher.start()
+                self.addCleanup(patcher.stop)
+
     def test_connection_failure_shows_a_short_message(self):
         detail = 'NetworkManager activation failed: ' + 'technical details ' * 100
         ap = dict(ssid='Phone', security='WPA2')
@@ -77,30 +86,54 @@ class RadioTests(unittest.TestCase):
             agent.RequestConfirmation('/device',123456)
             self.assertIn('123456',choose.call_args.kwargs['message'])
 
+    def ask(self, answer, *args, **kwargs):
+        """Run choose() against a shell that answers `answer`; returns (value, request)."""
+        with tempfile.TemporaryDirectory() as td:
+            result = subprocess.CompletedProcess([], 0, json.dumps(answer) + '\n', '')
+            with patch.object(radio_ui, 'RUNTIME', Path(td)), \
+                    patch.object(radio_ui.subprocess, 'run', return_value=result) as run:
+                value = radio_ui.choose(*args, **kwargs)
+        command = run.call_args.args[0]
+        self.assertEqual(command[1], 'choose')
+        return value, json.loads(command[2])
+
+    def test_wait_keeps_the_card_until_the_job_ends_or_it_is_closed(self):
+        with patch.object(radio_ui, '_send', return_value={'open': False}):
+            self.assertFalse(radio_ui.wait('wifi', 'Joining Home…', lambda: True))
+        states = iter([False, True, True, False])
+        with patch.object(radio_ui, '_send', return_value={'open': True}) as send, \
+                patch.object(radio_ui.time, 'sleep'):
+            self.assertTrue(radio_ui.wait('wifi', 'Joining Home…', lambda: next(states)))
+        self.assertEqual(send.call_args.args[0], {'kind': 'wifi', 'status': 'Joining Home…'})
+
+    def test_menus_ask_the_card_to_linger_and_dialogs_do_not(self):
+        self.assertTrue(self.ask({'index': 0}, 'wifi', 'Wi-Fi', ['a'])[1]['linger'])
+        self.assertFalse(self.ask({'index': 0}, 'bluetooth-auth', 'Pair', ['a'])[1]['linger'])
+
     def test_toggle_is_independent_of_selection_and_filter(self):
-        for stdout in ('', '0\n', '-1\n', 'no devices match\n'):
-            for powered in (True, False):
-                with self.subTest(stdout=stdout, powered=powered), tempfile.TemporaryDirectory() as td:
-                    result = subprocess.CompletedProcess([], 10, stdout, '')
-                    with patch.object(radio_ui, 'RUNTIME', Path(td)), patch.object(radio_ui.subprocess, 'run', return_value=result) as run:
-                        self.assertIs(radio_ui.choose('wifi', 'Wi-Fi', [], powered=powered), radio_ui.TOGGLE)
-                    args = run.call_args.args[0]
-                    self.assertEqual(args[args.index('-p') + 1], radio_ui.RADIO_ICONS['wifi'])
-                    self.assertEqual(args[args.index('-kb-custom-1') + 1], 'Alt+t')
-                    self.assertNotIn('-no-custom', args)
-                    self.assertIn('toggle-on.svg' if powered else 'toggle-off.svg', ' '.join(args))
+        for powered in (True, False):
+            with self.subTest(powered=powered):
+                value, request = self.ask({'toggle': True}, 'wifi', 'Wi-Fi', ['○  Home'], powered=powered)
+                self.assertIs(value, radio_ui.TOGGLE)
+                self.assertEqual(request['powered'], powered)
+        value, _ = self.ask({'toggle': True}, 'bluetooth-auth', 'Pair Phone', ['Reject', 'Confirm'])
+        self.assertIsNone(value)
+
+    def test_rows_return_their_original_index_and_reject_others(self):
+        self.assertEqual(self.ask({'index': 1}, 'wifi', 'Wi-Fi', ['a', 'b'])[0], 1)
+        for answer in ({'index': 2}, {'index': -1}, {'index': '1'}, {}):
+            with self.subTest(answer=answer):
+                self.assertIsNone(self.ask(answer, 'wifi', 'Wi-Fi', ['a', 'b'])[0])
 
     def test_passwords_and_confirmation_keep_their_context_without_switch(self):
-        for rows, secret, stdout in ((None, True, 'secret\n'), (['Reject', 'Confirm'], False, '1\n')):
-            with self.subTest(rows=rows), tempfile.TemporaryDirectory() as td:
-                result = subprocess.CompletedProcess([], 0, stdout, '')
-                with patch.object(radio_ui, 'RUNTIME', Path(td)), patch.object(radio_ui.subprocess, 'run', return_value=result) as run:
-                    value = radio_ui.choose('bluetooth-auth', 'Pair Phone', rows, secret=secret)
-                self.assertEqual(value, 'secret' if secret else 1)
-                args = run.call_args.args[0]
-                self.assertEqual(args[args.index('-p') + 1], 'Pair Phone')
-                self.assertNotIn('-kb-custom-1', args)
-                self.assertNotIn('button-toggle', ' '.join(args))
+        value, request = self.ask({'text': 'secret'}, 'bluetooth-auth', 'Pair Phone', None, secret=True,
+                                  message='Phone')
+        self.assertEqual(value, 'secret')
+        self.assertEqual((request['title'], request['secret'], request['powered'], request['message']),
+                         ('Pair Phone', True, None, 'Phone'))
+        value, request = self.ask({'index': 1}, 'bluetooth-auth', 'Pair Phone', ['Reject', 'Confirm'])
+        self.assertEqual(value, 1)
+        self.assertIsNone(request['powered'])
 
     def test_wifi_power_actions_reopen_with_observed_state(self):
         for powered in (True, False):

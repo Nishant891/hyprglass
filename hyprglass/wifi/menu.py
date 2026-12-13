@@ -11,7 +11,7 @@ from hyprglass.paths import COMMAND
 import time
 import uuid
 import dbus
-from hyprglass.radio.ui import RUNTIME, TOGGLE, choose, notify, read_state, write_state
+from hyprglass.radio.ui import RUNTIME, TOGGLE, choose, done, notify, read_state, status, wait, write_state
 
 ENV = dict(os.environ, LC_ALL='C')
 CANCEL = RUNTIME / 'hypr-wifi-cancel'
@@ -226,12 +226,15 @@ def main():
         if choice is None:
             return
         if choice is TOGGLE or choice == len(aps) + int(powered):
+            status('wifi', 'Turning Wi-Fi off…' if powered else 'Turning Wi-Fi on…')
             try:
                 nm('radio', 'wifi', 'off' if powered else 'on')
             except (RuntimeError, subprocess.SubprocessError) as error:
                 notify('Wi-Fi', str(error))
             continue
         if choice == len(aps):
+            if not status('wifi', 'Looking for networks…'):
+                return
             try:
                 nm('--wait', '8', 'device', 'wifi', 'rescan', 'ifname', device)
                 time.sleep(1)
@@ -259,7 +262,8 @@ def main():
             if not password:
                 return
         start_job(device, ap, ident, password)
-        return
+        if not wait('wifi', f"Joining {ap['ssid']}…", active_job):
+            return
 
 if __name__ == '__main__':
     os.umask(0o077)
@@ -267,6 +271,9 @@ if __name__ == '__main__':
         if '--worker' in sys.argv:
             worker(json.load(sys.stdin))
         else:
-            main()
+            try:
+                main()
+            finally:
+                done('wifi')
     except (RuntimeError, OSError, subprocess.SubprocessError, dbus.DBusException) as error:
         notify('Wi-Fi', str(error))

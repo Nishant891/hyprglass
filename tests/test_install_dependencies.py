@@ -44,7 +44,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_required_packages_cover_user_facing_features(self):
         required = dependencies.packages('kitty', True)
-        for package in ('waybar', 'wofi', 'rofi', 'hyprpaper', 'hyprlock', 'networkmanager',
+        for package in ('waybar', 'wofi', 'hyprpaper', 'hyprlock', 'networkmanager',
                         'bluez', 'bluez-utils', 'pipewire', 'pipewire-pulse', 'wireplumber',
                         'hyprshot', 'wf-recorder', 'wl-clipboard', 'playerctl', 'kitty', 'file', 'granite7'):
             self.assertIn(package, required)

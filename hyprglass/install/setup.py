@@ -22,7 +22,7 @@ def sources(config):
         config / 'hypr': BASE,
         config / 'ghostty': BASE / 'hyprglass/terminal/ghostty',
         config / 'systemd/user/swaync.service': BASE / 'hyprglass/sidebar/swaync.service',
-        config / 'systemd/user/hypr-widgets.service': BASE / 'hyprglass/assistant/hypr-widgets.service',
+        config / 'systemd/user/hypr-widgets.service': BASE / 'hyprglass/shell/hypr-widgets.service',
         config / 'systemd/user/hypr-ollama.service': BASE / 'hyprglass/assistant/hypr-ollama.service',
         BASE / 'local.lua': None,
     }
@@ -165,9 +165,12 @@ def execute(args):
         subprocess.run(['bash', str(BASE / 'hyprglass/sidebar/native/build.sh')], check=True)
         if not build_is_current():
             raise ValueError('Native build finished without matching build metadata. No configuration links changed.')
-    from hyprglass.wallpapers.state import images, sync_lock_backgrounds
+    from hyprglass.wallpapers.state import images, saved_wallpapers, sync_lock_backgrounds
+    from hyprglass import theme
     images()
     sync_lock_backgrounds({})
+    saved = list(saved_wallpapers().values())
+    theme.ensure(saved[-1] if saved else None)
     transaction = backups.Transaction(root, changes, sources(config)) if changes else None
     backup = None
     try:

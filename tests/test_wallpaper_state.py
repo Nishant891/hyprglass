@@ -22,6 +22,9 @@ class WallpaperTests(unittest.TestCase):
         self.patch = patch.object(wallpaper, 'DATA', self.data)
         self.patch.start()
         self.addCleanup(self.patch.stop)
+        self.theme = patch.object(wallpaper, 'theme')
+        self.theme.start()
+        self.addCleanup(self.theme.stop)
 
     def test_catalog_includes_images_and_ignores_directories_and_notes(self):
         (self.directory / 'notes.md').write_text('notes')
@@ -53,6 +56,13 @@ class WallpaperTests(unittest.TestCase):
         paths = [Path(line.split('=', 1)[1].strip()).resolve() for line in lock.splitlines()
                  if line.strip().startswith('path =')]
         self.assertEqual(paths, [image, image, other])
+
+    def test_apply_themes_with_a_palette_worked_out_ahead(self):
+        image = self.directory / 'smile.jpg'
+        colours = {'primary': '#123456'}
+        with patch.object(wallpaper, 'set_wallpaper'), patch.object(wallpaper, 'active_wallpapers', return_value={}):
+            wallpaper.apply_wallpaper('eDP-1', image, colours)
+        wallpaper.theme.apply.assert_called_once_with(image.resolve(), colours)
 
     def test_failed_apply_does_not_overwrite_selection_or_lock(self):
         self.data.mkdir()

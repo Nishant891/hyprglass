@@ -4,6 +4,7 @@ namespace SwayNotificationCenter.Widgets {
 
         Gtk.Box tasks;
         Gtk.Entry entry;
+        Gtk.Revealer send;
         Gtk.Label status;
         Gtk.Label empty;
         Gee.ArrayList<TaskRow> rows = new Gee.ArrayList<TaskRow> ();
@@ -17,23 +18,10 @@ namespace SwayNotificationCenter.Widgets {
             spacing = 8;
             vexpand = true;
 
-            var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
-            var add = new Gtk.Button.with_label ("+");
-            add.set_tooltip_text ("Add a task to today's note");
-            add.add_css_class ("todo-add");
-            add.clicked.connect (() => command.begin ({ "ensure" }));
-            var title = new Gtk.Label ("Todo");
-            title.add_css_class ("todo-title");
-            title.xalign = 0;
-            title.hexpand = true;
-            header.append (title);
-            header.append (add);
-            append (header);
-
             tasks = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
-            empty = new Gtk.Label ("No tasks today");
-            empty.xalign = 0;
-            empty.add_css_class ("todo-empty");
+            // An invisible anchor that task rows are inserted after.
+            empty = new Gtk.Label ("");
+            empty.visible = false;
             tasks.append (empty);
             var scroller = new Gtk.ScrolledWindow ();
             scroller.set_policy (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
@@ -43,14 +31,29 @@ namespace SwayNotificationCenter.Widgets {
             scroller.set_child (tasks);
             append (scroller);
 
+            // The arrow slides in from the right once there is text, and the entry
+            // gives up its width to it in the same motion.
             entry = new Gtk.Entry ();
-            entry.placeholder_text = "Add a task…";
-            entry.visible = false;
-            entry.activate.connect (() => {
-                string text = entry.text.strip ();
-                if (text.length > 0) command.begin ({ "add", text });
+            entry.placeholder_text = "Add a task";
+            entry.hexpand = true;
+            entry.activate.connect (submit);
+            var arrow = new Gtk.Button.from_icon_name ("go-next-symbolic");
+            arrow.add_css_class ("todo-send");
+            arrow.set_tooltip_text ("Add to today's note");
+            arrow.update_property (Gtk.AccessibleProperty.LABEL, "Add task", -1);
+            arrow.clicked.connect (submit);
+            send = new Gtk.Revealer ();
+            send.transition_type = Gtk.RevealerTransitionType.SLIDE_LEFT;
+            send.transition_duration = 220;
+            send.child = arrow;
+            entry.changed.connect (() => {
+                send.reveal_child = entry.text.strip ().length > 0;
             });
-            append (entry);
+            var input = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+            input.add_css_class ("todo-row");
+            input.append (entry);
+            input.append (send);
+            append (input);
 
             status = new Gtk.Label ("");
             status.wrap = true;
@@ -74,6 +77,11 @@ namespace SwayNotificationCenter.Widgets {
                     refresh_timer = 0;
                 }
             });
+        }
+
+        void submit () {
+            string text = entry.text.strip ();
+            if (text.length > 0) command.begin ({ "add", text });
         }
 
         async void command (owned string[] arguments, TaskRow? row = null) {
@@ -104,10 +112,6 @@ namespace SwayNotificationCenter.Widgets {
                     last_snapshot = output;
                 }
                 status.visible = false;
-                if (arguments[0] == "ensure") {
-                    entry.visible = true;
-                    entry.grab_focus ();
-                }
                 if (arguments[0] == "add") entry.text = "";
             } catch (Error error) {
                 if (arguments[0] == "toggle" && row != null) row.restore ();
@@ -154,7 +158,6 @@ namespace SwayNotificationCenter.Widgets {
             }
             foreach (var matches in existing.values)
                 foreach (var row in matches) tasks.remove (row);
-            empty.visible = rows.is_empty;
         }
     }
 

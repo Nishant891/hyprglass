@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rofi Bluetooth picker with a scoped BlueZ pairing agent."""
+"""Bluetooth menu, shown in the shell's chooser card, with a scoped BlueZ pairing agent."""
 import fcntl
 import json
 import os
@@ -12,7 +12,7 @@ import dbus
 import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
-from hyprglass.radio.ui import RUNTIME, TOGGLE, choose, notify, read_state, write_state
+from hyprglass.radio.ui import RUNTIME, TOGGLE, choose, done, notify, read_state, status, wait, write_state
 
 BLUEZ = 'org.bluez'
 CANCEL = RUNTIME / 'hypr-bluetooth-cancel'
@@ -180,12 +180,15 @@ def main():
         if index is None:
             return
         if index is TOGGLE or index == len(devices) + int(powered):
+            status('bluetooth', 'Turning Bluetooth off…' if powered else 'Turning Bluetooth on…')
             try:
                 props(bus, adapter).Set(BLUEZ+'.Adapter1', 'Powered', dbus.Boolean(not powered))
             except dbus.DBusException as error:
                 notify('Bluetooth', str(error))
             continue
         if index == len(devices):
+            if not status('bluetooth', 'Looking for devices…'):
+                return
             try:
                 discover(bus, adapter)
             except dbus.DBusException as error:
@@ -205,7 +208,8 @@ def main():
                                text=True,start_new_session=True)
         job.stdin.write(json.dumps(dict(path=path,name=name)))
         job.stdin.close()
-        return
+        if not wait('bluetooth', f'Connecting to {name}…', busy):
+            return
 
 if __name__ == '__main__':
     os.umask(0o077)
@@ -218,6 +222,9 @@ if __name__ == '__main__':
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 except BlockingIOError:
                     sys.exit(0)
-                main()
+                try:
+                    main()
+                finally:
+                    done('bluetooth')
     except (RuntimeError,OSError,dbus.DBusException) as error:
         notify('Bluetooth',str(error))

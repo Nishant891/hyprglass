@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from hyprglass.install import backups, dependencies, setup
+from hyprglass import theme
 
 
 class SetupTests(unittest.TestCase):
@@ -26,7 +27,7 @@ class SetupTests(unittest.TestCase):
             'return {\n    terminal = "ghostty",\n    open_terminal_on_start = false,\n}\n')
         (self.source / "hyprglass/terminal/ghostty").mkdir(parents=True)
         for component, name in (("sidebar", "swaync.service"),
-                                ("assistant", "hypr-widgets.service"),
+                                ("shell", "hypr-widgets.service"),
                                 ("assistant", "hypr-ollama.service")):
             path = self.source / "hyprglass" / component / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -34,6 +35,7 @@ class SetupTests(unittest.TestCase):
         self.wallpaper = types.ModuleType("hyprglass.wallpapers.state")
         self.wallpaper.images = lambda: None
         self.wallpaper.sync_lock_backgrounds = lambda _: None
+        self.wallpaper.saved_wallpapers = lambda: {}
         for item in (patch.object(setup, "BASE", self.source),
                      patch.object(Path, "home", return_value=self.home),
                      patch.dict(os.environ, XDG_CONFIG_HOME=str(self.config)),
@@ -44,6 +46,7 @@ class SetupTests(unittest.TestCase):
                      patch.object(dependencies, "unsatisfied_packages", return_value=[]),
                      patch.object(setup.shutil, "which", side_effect=lambda name: "/usr/bin/" + name),
                      patch.object(setup.subprocess, "run"),
+                     patch.object(theme, "ensure"),
                      patch.dict("sys.modules", {"hyprglass.wallpapers.state": self.wallpaper})):
             item.start()
             self.addCleanup(item.stop)
